@@ -3,6 +3,29 @@ use crate::*;
 use std::mem;
 use std::ptr;
 
+// Flow action aliases defined as C macros in <infiniband/verbs_api.h>.
+pub use crate::{
+    ib_uverbs_flow_action_esp as ibv_flow_action_esp,
+    ib_uverbs_flow_action_esp_encap as ibv_flow_action_esp_encap,
+    ib_uverbs_flow_action_esp_flags as ibv_flow_action_esp_flags,
+    ib_uverbs_flow_action_esp_keymat as ibv_flow_action_esp_keymat,
+    ib_uverbs_flow_action_esp_keymat_aes_gcm as ibv_flow_action_esp_keymat_aes_gcm,
+    ib_uverbs_flow_action_esp_keymat_aes_gcm_iv_algo as ibv_flow_action_esp_keymat_aes_gcm_iv_algo,
+    ib_uverbs_flow_action_esp_replay as ibv_flow_action_esp_replay,
+    ib_uverbs_flow_action_esp_replay_bmp as ibv_flow_action_esp_replay_bmp,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_DECRYPT as IBV_FLOW_ACTION_ESP_FLAGS_DECRYPT,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_ENCRYPT as IBV_FLOW_ACTION_ESP_FLAGS_ENCRYPT,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_ESN_NEW_WINDOW as IBV_FLOW_ACTION_ESP_FLAGS_ESN_NEW_WINDOW,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_FULL_OFFLOAD as IBV_FLOW_ACTION_ESP_FLAGS_FULL_OFFLOAD,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_INLINE_CRYPTO as IBV_FLOW_ACTION_ESP_FLAGS_INLINE_CRYPTO,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_TRANSPORT as IBV_FLOW_ACTION_ESP_FLAGS_TRANSPORT,
+    IB_UVERBS_FLOW_ACTION_ESP_FLAGS_TUNNEL as IBV_FLOW_ACTION_ESP_FLAGS_TUNNEL,
+    IB_UVERBS_FLOW_ACTION_ESP_KEYMAT_AES_GCM as IBV_FLOW_ACTION_ESP_KEYMAT_AES_GCM,
+    IB_UVERBS_FLOW_ACTION_ESP_REPLAY_BMP as IBV_FLOW_ACTION_ESP_REPLAY_BMP,
+    IB_UVERBS_FLOW_ACTION_ESP_REPLAY_NONE as IBV_FLOW_ACTION_ESP_REPLAY_NONE,
+    IB_UVERBS_FLOW_ACTION_IV_ALGO_SEQ as IBV_FLOW_ACTION_IV_ALGO_SEQ,
+};
+
 // Inline functions from <infiniband/verbs.h>
 
 pub type ibv_advise_mr_advice = ib_uverbs_advise_mr_advice::Type;
@@ -344,6 +367,14 @@ pub unsafe fn ibv_query_gid_table(
 }
 
 // ibv_flow related inline functions
+/// Derive the RoCE v2 UDP source port from a 20-bit flow label.
+#[inline]
+pub const fn ibv_flow_label_to_udp_sport(fl: u32) -> u16 {
+    let low = fl & 0x03fff;
+    let high = (fl & 0xfc000) >> 14;
+    (IB_ROCE_UDP_ENCAP_VALID_PORT_MIN | (low ^ high)) as u16
+}
+
 #[inline]
 pub unsafe fn ibv_create_flow(qp: *mut ibv_qp, flow: *mut ibv_flow_attr) -> *mut ibv_flow {
     let vcr = verbs_get_ctx_op!((*qp).context, ibv_create_flow);
